@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <style>
+        .divider:after,
+        .divider:before {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #eee;
+        }
+
+        .title-school {
+            color: #0066cc;
+            font-weight: bold;
+            font-size: 1.8rem; /* tăng size */
+            text-align: center;
+        }
+
+        .title-topic {
+            color: #cc0000;
+            font-weight: bold;
+            font-size: 1.3rem; /* tăng size */
+            text-align: center;
+        }
+
+        .title-system {
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .info-text {
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Căn giữa 2 cột khi ở mobile */
+        @media (max-width: 768px) {
+            .col-info {
+                margin-bottom: 30px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <section class="vh-100">
+        <div class="container py-5 h-100">
+            <div class="row d-flex align-items-center justify-content-center h-100">
+                <!-- Bên trái: Thông tin -->
+                <div class="col-md-8 col-lg-7 col-xl-6 col-info">
+                    <div class="p-4">
+                        <h3 class="title-school">Trường Đại Học Bình Dương</h3>
+                        <p class="title-topic">Đề Tài: ỨNG DỤNG NHẬN DẠNG KHUÔN MẶT HỖ TRỢ TỰ ĐỘNG TÍNH GIỜ THƯ VIỆN
+                            CHO SINH VIÊN ĐẠI HỌC BÌNH DƯƠNG</p>
+                        <p class="title-system">Hệ thống: Quản lý thông tin tính giờ tích lũy thư viện</p>
+                        <p class="info-text">Sinh viên thực hiện: Nguyễn Đình Ý - MSSV: 19050005</p>
+                        <p class="info-text">GVHD: ThS Dương Anh Tuấn</p>
+                    </div>
+                </div>
+
+                <!-- Bên phải: Form đăng nhập -->
+                <div class="col-md-7 col-lg-5 col-xl-5 offset-xl-1">
+                    <form method="post" novalidate action="">
+                        {% csrf_token %}
+                        <div class="form-outline mb-4">
+                            {{ form.username }}
+                            <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+                        </div>
+                        <div class="form-outline mb-4">
+                            {{ form.password }}
+                            <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100">Login</button>
+                    </form>
+
+                    {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-danger mt-3">{{ message }}</div>
+                    {% endfor %}
+                    {% endif %}
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            {{ form.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+
+</html>

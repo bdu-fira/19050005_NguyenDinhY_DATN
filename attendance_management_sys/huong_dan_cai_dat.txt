@@ -1,0 +1,21 @@
+1. Cài môi trường ảo
+    virtualenv env
+
+2. Kích hoạt
+    env\Scripts\activate
+
+3. Cài Thư viện
+
+    pip install -r requirements.txt
+
+4. Khởi chạy
+
+    1. CMD chạy server (đã kích hoạt môi trường trên)
+
+        python manage.py runserver 8001  
+    
+    2. CMD chạy stream worker đọc redis stream (đã kích hoạt môi trường trên)
+
+        python manage.py stream_worker
+    
+    Ghi chú 2 CMD chạy song song

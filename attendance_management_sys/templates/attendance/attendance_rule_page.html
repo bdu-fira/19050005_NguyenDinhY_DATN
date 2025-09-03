@@ -1,0 +1,57 @@
+{% extends "attendance/base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- AttendanceRule Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>Cấu Hình Attendance Rule</h4>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                <div class="form-group mb-3">
+                    <label for="id_semester">Semester</label>
+                    {{ form.semester }}
+                </div>
+                <div class="form-group mb-3">
+                    <label for="id_start_time">Start Time</label>
+                    {{ form.start_time }}
+                </div>
+                <div class="form-group mb-3">
+                    <label for="id_end_time">End Time</label>
+                    {{ form.end_time }}
+                </div>
+                <button type="submit" name="save_rule" class="btn btn-primary">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Semester Form -->
+    <div class="card">
+        <div class="card-header">
+            <h4>Tạo Mới Semester</h4>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                {{ semester_form.non_field_errors }}
+                <div class="form-group mb-3">
+                    <label for="id_name">Name</label>
+                    {{ semester_form.name }}
+                </div>
+                <div class="form-group mb-3">
+                    <label for="id_start_date">Start Date</label>
+                    {{ semester_form.start_date }}
+                </div>
+                <div class="form-group mb-3">
+                    <label for="id_end_date">End Date</label>
+                    {{ semester_form.end_date }}
+                </div>
+                <button type="submit" name="create_semester" class="btn btn-success">Create Semester</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+from django.urls import path
+
+from users import views
+
+app_name = "users"
+
+urlpatterns = [
+    path('login/', views.login_view, name='login'),
+    path('', views.home_redirect, name='home_redirect'),
+
+    
+]

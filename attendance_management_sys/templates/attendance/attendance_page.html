@@ -1,0 +1,236 @@
+{% extends "attendance/base.html" %}
+{% load static %}
+{% block content %}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex align-items-center">
+                    <h4 class="card-title">Theo Dõi Sự Kiện Điểm Danh Thư Viện</h4>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table id="attendance-table" class="display table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th style="text-align: center;">STT</th>
+                                <th style="text-align: center;">Mã Sinh Viên</th>
+                                <th style="text-align: center;">Thời Gian Check-in</th>
+                                <th style="text-align: center;">Thời Gian Check-out</th>
+                                <th style="text-align: center;">Giờ Tích Lũy</th>
+                                <th style="text-align: center;">Loại Sự Kiện</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block js %}
+<script>
+    console.log("Block JS Rendered ✅");
+
+    let attendanceSocket = null;
+    let reconnectAttempts = 0;
+    const maxReconnectAttempts = 5;
+
+    function formatDateTime(isoString) {
+        if (!isoString) return "-";
+        try {
+            const date = new Date(isoString);
+            return date.toLocaleString('vi-VN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        } catch (e) {
+            console.warn("Invalid date format:", isoString);
+            return isoString;
+        }
+    }
+
+    function formatDuration(minutes) {
+        if (!minutes || minutes === 0) return "-";
+        const hours = Math.floor(minutes / 60);
+        const mins = minutes % 60;
+        if (hours > 0) {
+            return `${hours}h ${mins}m`;
+        }
+        return `0h ${mins}m`;
+    }
+
+    function addRowToTable(data) {
+        const tbody = document.getElementById("attendance-body");
+        if (!tbody) {
+            console.error("Table body not found!");
+            return;
+        }
+
+        const student_code = data.student_code || "";
+        const checkin_time = formatDateTime(data.checkin_time);
+        const checkout_time = formatDateTime(data.checkout_time);
+        const duration_minutes = formatDuration(data.duration_minutes);
+        const eventType = data.event || "";
+
+        // Tìm xem có row nào với student_code này chưa (để update thay vì tạo mới)
+        const existingRows = tbody.getElementsByTagName('tr');
+        let existingRow = null;
+        
+        for (let i = 0; i < existingRows.length; i++) {
+            const row = existingRows[i];
+            const studentCell = row.cells[1]; // Cột student_code
+            if (studentCell && studentCell.textContent.trim() === student_code) {
+                existingRow = row;
+                break;
+            }
+        }
+
+        if (existingRow && eventType === 'checkout') {
+            // Update existing row for checkout
+            existingRow.cells[3].textContent = checkout_time; // checkout_time
+            existingRow.cells[4].textContent = duration_minutes; // duration
+            existingRow.cells[5].textContent = eventType; // event type
+            console.log("Updated existing row for checkout:", student_code);
+        } else {
+            // Insert new row at top
+            const row = tbody.insertRow(0);
+            const rowCount = tbody.rows.length;
+            
+            row.innerHTML = `
+                <td style="text-align: center;">${rowCount}</td>
+                <td style="text-align: center;">${student_code}</td>
+                <td style="text-align: center;">${checkin_time}</td>
+                <td style="text-align: center;">${checkout_time}</td>
+                <td style="text-align: center;">${duration_minutes}</td>
+                <td style="text-align: center;">${eventType}</td>
+            `;
+            
+            // Update row numbers
+            updateRowNumbers();
+            console.log("Added new row:", student_code);
+        }
+    }
+
+    function updateRowNumbers() {
+        const tbody = document.getElementById("attendance-body");
+        if (!tbody) return;
+        
+        const rows = tbody.getElementsByTagName('tr');
+        for (let i = 0; i < rows.length; i++) {
+            rows[i].cells[0].textContent = i + 1;
+        }
+    }
+
+    function loadInitialData(records) {
+        const tbody = document.getElementById("attendance-body");
+        if (!tbody) {
+            console.error("Table body not found!");
+            return;
+        }
+
+        // Clear existing data
+        tbody.innerHTML = "";
+
+        records.forEach((record, index) => {
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td style="text-align: center;">${index + 1}</td>
+                <td style="text-align: center;">${record.student_code || ""}</td>
+                <td style="text-align: center;">${formatDateTime(record.checkin_time)}</td>
+                <td style="text-align: center;">${formatDateTime(record.checkout_time)}</td>
+                <td style="text-align: center;">${formatDuration(record.duration_minutes)}</td>
+                <td style="text-align: center;">-</td>
+            `;
+        });
+        
+        console.log(`Loaded ${records.length} initial records`);
+    }
+
+    function connectWebSocket() {
+        if (attendanceSocket && attendanceSocket.readyState === WebSocket.OPEN) {
+            console.log("WebSocket already connected");
+            return;
+        }
+
+        const ws_scheme = window.location.protocol === "https:" ? "wss" : "ws";
+        attendanceSocket = new WebSocket(
+            ws_scheme + '://' + window.location.host + '/ws/attendance/'
+        );
+
+        attendanceSocket.onopen = function () {
+            console.log("✅ WebSocket connected");
+            reconnectAttempts = 0;
+        };
+
+        attendanceSocket.onmessage = function (event) {
+            try {
+                const payload = JSON.parse(event.data);
+                console.log("📥 WS received:", payload);
+
+                if (payload.event === "initial_data") {
+                    // Handle initial data load
+                    loadInitialData(payload.records || []);
+                } else if (payload.event === "error") {
+                    console.error("Server error:", payload.message);
+                } else {
+                    // Handle real-time updates
+                    addRowToTable(payload);
+                }
+            } catch (e) {
+                console.error("Error parsing WebSocket message:", e);
+                console.log("Raw data:", event.data);
+            }
+        };
+
+        attendanceSocket.onclose = function (event) {
+            console.warn("⚠️ WebSocket closed:", event.code, event.reason);
+            
+            if (reconnectAttempts < maxReconnectAttempts) {
+                reconnectAttempts++;
+                const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000); // Exponential backoff
+                console.log(`Reconnecting in ${delay}ms... (attempt ${reconnectAttempts}/${maxReconnectAttempts})`);
+                setTimeout(connectWebSocket, delay);
+            } else {
+                console.error("Max reconnection attempts reached. Please refresh the page.");
+            }
+        };
+
+        attendanceSocket.onerror = function (error) {
+            console.error("❌ WebSocket error:", error);
+        };
+    }
+
+    // Khởi tạo kết nối khi DOM ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', connectWebSocket);
+    } else {
+        connectWebSocket();
+    }
+
+    // Cleanup khi page unload
+    window.addEventListener('beforeunload', function() {
+        if (attendanceSocket) {
+            attendanceSocket.close();
+        }
+    });
+
+    // Expose functions for debugging
+    window.attendanceDebug = {
+        connect: connectWebSocket,
+        socket: () => attendanceSocket,
+        reconnectAttempts: () => reconnectAttempts
+    };
+</script>
+{% endblock %}
